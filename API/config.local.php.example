@@ -1,0 +1,5 @@
+<?php
+
+return array(
+    'grist_api_key' => 'VOTRE_CLE_API_GRIST'
+);

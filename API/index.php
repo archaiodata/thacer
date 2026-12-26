@@ -1,4 +1,53 @@
 <?php
+function getGristRecords($docId, $tableId)
+{
+    $apiKey = getenv('GRIST_API_KEY');
+    $configPath = __DIR__ . '/config.local.php';
+
+    if (is_file($configPath)) {
+        $localConfig = require $configPath;
+        if (is_array($localConfig) && !empty($localConfig['grist_api_key'])) {
+            $apiKey = $localConfig['grist_api_key'];
+        }
+    }
+
+    if (!$apiKey) {
+        throw new RuntimeException('Clé Grist absente de config.local.php');
+    }
+
+    $url = 'https://grist.numerique.gouv.fr/api/docs/'
+        . rawurlencode($docId)
+        . '/tables/' . rawurlencode($tableId)
+        . '/records';
+
+    $ch = curl_init($url);
+    curl_setopt_array($ch, array(
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => array(
+            'Authorization: Bearer ' . $apiKey,
+            'Accept: application/json'
+        ),
+        CURLOPT_CONNECTTIMEOUT => 10,
+        CURLOPT_TIMEOUT => 30
+    ));
+
+    $response = curl_exec($ch);
+    $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlError = curl_error($ch);
+    curl_close($ch);
+
+    if ($response === false || $status !== 200) {
+        throw new RuntimeException('Grist indisponible' . ($curlError ? ' : ' . $curlError : ''));
+    }
+
+    $payload = json_decode($response, true);
+    if (!is_array($payload) || !isset($payload['records']) || !is_array($payload['records'])) {
+        throw new RuntimeException('Réponse Grist invalide');
+    }
+
+    return $payload['records'];
+}
+
 if (isset($_GET['GTh'])) {
     // Get the contents of the JSON file 
     $strJsonFileContents = file_get_contents("./geojson/secteurs.geojson");
@@ -71,6 +120,11 @@ if (isset($_GET['GTh'])) {
 
     $files = glob("./CSV/*");
     foreach ($files as $filepath) {
+        // GROS2014 vient désormais de Grist : ignorer ses anciens exports locaux.
+        if (strcasecmp(pathinfo($filepath, PATHINFO_FILENAME), 'GROS2014') === 0) {
+            continue;
+        }
+
         if ($handle = fopen($filepath, "r")) {
             # Loop through rows to build feature arrays
             $header = NULL;
@@ -81,16 +135,16 @@ if (isset($_GET['GTh'])) {
                     $data = array_combine($header, $row);
                     $properties = $data;
                     # Remove x and y fields from properties (optional)
-                    unset($properties[x]);
-                    unset($properties[y]);
+                    unset($properties['x']);
+                    unset($properties['y']);
                     $properties['Corpus'] = basename($filepath, ".txt");
                     $feature = array(
                         'type' => 'Feature',
                         'geometry' => array(
                             'type' => 'Point',
                             'coordinates' => array(
-                                $data[x] ? $data[x] : 0,
-                                $data[y] ? $data[y] : 0
+                                !empty($data['x']) ? (float) $data['x'] : 0,
+                                !empty($data['y']) ? (float) $data['y'] : 0
                             )
                         ),
                         'properties' => $properties
@@ -103,6 +157,46 @@ if (isset($_GET['GTh'])) {
         }
     }
     // Requête vers l'API Heurist pour obtenir les données de céramiques
+    // Ajouter tous les enregistrements de la table Grist GROS2014.
+    try {
+        $gristRecords = getGristRecords('2ge9MWayDaHK', 'GROS2014');
+        foreach ($gristRecords as $record) {
+            $fields = isset($record['fields']) && is_array($record['fields'])
+                ? $record['fields']
+                : array();
+
+            if (array_key_exists('ID2', $fields)) {
+                if (!array_key_exists('ID', $fields)) {
+                    $fields['ID'] = $fields['ID2'];
+                }
+                unset($fields['ID2']);
+            }
+
+            $lng = isset($fields['x']) && is_numeric($fields['x']) ? (float) $fields['x'] : 0;
+            $lat = isset($fields['y']) && is_numeric($fields['y']) ? (float) $fields['y'] : 0;
+            unset($fields['x'], $fields['y']);
+
+            if (!isset($fields['Corpus']) || $fields['Corpus'] === '') {
+                $fields['Corpus'] = 'GROS2014';
+            }
+            $fields['gristRecordId'] = isset($record['id']) ? $record['id'] : null;
+
+            $geojson['features'][] = array(
+                'type' => 'Feature',
+                'geometry' => array(
+                    'type' => 'Point',
+                    'coordinates' => array($lng, $lat)
+                ),
+                'properties' => $fields
+            );
+        }
+    } catch (RuntimeException $exception) {
+        http_response_code(502);
+        header('Content-type: application/json; charset=utf-8');
+        print json_encode(array('error' => $exception->getMessage()), JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
     $url = "https://heurist.huma-num.fr/h7-alpha/api/records?db=THASOS_CERAMIQUE&w=a&q=[{\"t\":\"118\"}]";
 
     $heuristData = file_get_contents($url);

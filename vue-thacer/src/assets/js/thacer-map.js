@@ -4,7 +4,7 @@ export function thacerMap() {
   /* global L */
   const tileLayers = createTileLayers()
 
-  const defaultTileLayer = tileLayers['Carte claire']
+  const defaultTileLayer = tileLayers['Carte avec dénivellés']
   const mapConfig = createMapConfig(defaultTileLayer)
   let map = L.map('map', mapConfig)
 
