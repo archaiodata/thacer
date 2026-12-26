@@ -126,11 +126,19 @@ if (isset($_GET['GTh'])) {
         }
 
         if ($handle = fopen($filepath, "r")) {
+            // Les corpus sont séparés par ',' ou ';' : choisir selon la ligne d'en-tête
+            $firstLine = (string) fgets($handle);
+            rewind($handle);
+            $separator = substr_count($firstLine, ';') > substr_count($firstLine, ',') ? ';' : ',';
+
             # Loop through rows to build feature arrays
             $header = NULL;
-            while (($row = fgetcsv($handle, 0, ',')) !== FALSE) {
+            while (($row = fgetcsv($handle, 0, $separator)) !== FALSE) {
                 if (!$header) {
                     $header = $row;
+                } elseif (count($row) !== count($header)) {
+                    // Une ligne mal formée ne doit pas bloquer tous les corpus
+                    error_log('Ligne ignorée dans ' . basename($filepath) . ' : ' . $row[0]);
                 } else {
                     $data = array_combine($header, $row);
                     $properties = $data;
