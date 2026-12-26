@@ -11,7 +11,7 @@
       id="filter-sector"
       type="text"
       name="sector"
-      placeholder="Recherche secteur (ex: Evraiocastro)"
+      placeholder="Recherche secteurs ou oikopeda"
       style="margin-top:6px"
     />
 

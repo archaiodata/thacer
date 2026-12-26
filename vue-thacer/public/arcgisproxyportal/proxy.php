@@ -1,12 +1,29 @@
 <?php
 // Simple ArcGIS proxy for production environments with logging.
 // Place this file under /arcgisproxyportal/proxy.php on your webroot.
-// Usage (client): /arcgisproxyportal/proxy.php?u=https://.../MapServer/0/query?f=geojson&...
+// Usage (client): /arcgisproxyportal/proxy.php?u=<URL-encoded https://.../MapServer/0/query?f=geojson&...>
+//
+// The ArcGIS service refuses direct requests without a token. Set it on the server
+// only: ARCGIS_TOKEN environment variable, or 'arcgis_token' in API/config.local.php.
 
 // Allowed remote hosts - restrict to your ArcGIS hosts for security.
 $allowedHosts = [
     'ops.arxaiologikoktimatologio.gov.gr'
 ];
+
+// Only this service is relayed, so that the token can't be used for anything else.
+$allowedPath = '/arcgis/rest/services/Portal/SimpleGeometriesPortal/MapServer';
+
+function getArcgisToken() {
+    $configPath = __DIR__ . '/../API/config.local.php';
+    if (is_file($configPath)) {
+        $config = require $configPath;
+        if (is_array($config) && !empty($config['arcgis_token'])) {
+            return $config['arcgis_token'];
+        }
+    }
+    return getenv('ARCGIS_TOKEN') ?: null;
+}
 
 $logFile = __DIR__ . '/proxy.log';
 function logmsg($msg) {
@@ -38,8 +55,8 @@ try {
         bad(400, 'Missing target (use ?u=https://...)');
     }
 
-    // Decode URL if it was encoded by client
-    $target = urldecode($target);
+    // No urldecode() here: $_GET is already decoded, and the target's own
+    // parameters must stay encoded.
     logmsg('Requested target: ' . $target);
 
     $parsed = parse_url($target);
@@ -47,11 +64,24 @@ try {
         bad(403, 'Target host not allowed: ' . ($parsed['host'] ?? ''));
     }
 
+    $path = rawurldecode($parsed['path'] ?? '');
+    if (($parsed['scheme'] ?? '') !== 'https'
+        || strpos($path, '..') !== false
+        || ($path !== $allowedPath && strpos($path, $allowedPath . '/') !== 0)) {
+        bad(403, 'Target not allowed');
+    }
+
+    // Added after logging the target, so that the token is never logged
+    $token = getArcgisToken();
+    if ($token) {
+        $target .= (isset($parsed['query']) ? '&' : '?') . 'token=' . rawurlencode($token);
+    }
+
     // Prepare curl
     $ch = curl_init();
     curl_setopt($ch, CURLOPT_URL, $target);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
     curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
     curl_setopt($ch, CURLOPT_HEADER, true);
     curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);

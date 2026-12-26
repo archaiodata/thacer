@@ -4,7 +4,7 @@ export function thacerMap() {
   /* global L */
   const tileLayers = createTileLayers()
 
-  const defaultTileLayer = tileLayers['Carte claire']
+  const defaultTileLayer = tileLayers['Carte avec dénivellés']
   const mapConfig = createMapConfig(defaultTileLayer)
   let map = L.map('map', mapConfig)
 
@@ -93,51 +93,6 @@ function createOverlays(map) {
   let orthophotoAgora = createLayer.createTileLayerOrthophotoAgora()
   let echantillonsGeol = createLayer.createFeatureLayerEchantillonsGeol()
 
-  // ArcGIS FeatureLayer (external portal) - toggled in overlays control
-  // For Ktimatologio we do NOT want clustering; use a simple FeatureGroup
-  // and custom marker icons instead.
-  let markerClusterGroupArcgis = L.featureGroup()
-  // NOTE: the ArcGIS MapServer/4 layer URL (without proxy) — keep as-is or
-  // change to your preferred instance. We expect a proxy prefix to be used
-  // so the browser can reach it through the server-side proxy.
-  createLayer.createFeatureLayerArcgis({
-    layerUrl:
-      'https://ops.arxaiologikoktimatologio.gov.gr/arcgis/rest/services/Portal/SimpleGeometriesPortal/MapServer/0',
-    proxyPath: '/arcgisproxyportal/proxy.ashx?',
-    outFields: '*',
-    // provide the feature group so markers are added into it (no clustering)
-    markerClusterGroup: markerClusterGroupArcgis,
-    // Limit ArcGIS queries to the approximate envelope of Thasos island
-    // [xmin, ymin, xmax, ymax] (lon/lat)
-    bbox: [24.4, 40.5, 24.9, 40.9],
-    // Use the requested icon for point markers
-    pointToLayer: function (feature, latlng) {
-      return L.marker(latlng, {
-        icon: L.icon({
-             iconUrl: '/deam-logo-solo.svg',
-          iconSize: [16, 16],
-          iconAnchor: [8, 8]
-        })
-      })
-    },
-    onEachFeature: function (feature, layer) {
-      const p = feature.properties || {}
-      // Try common ID property names used by ArcGIS layers
-      const fid = p.ID || p.OBJECTID || p.id || p.ObjectID || p.OBJECTID_1 || ''
-      const title = p.FIRST_NAME || p.ID || ''
-      if (fid) {
-        const url = `https://www.arxaiologikoktimatologio.gov.gr/el/monuments_info?id=${encodeURIComponent(
-          fid
-        )}&type=Monument`
-        const html = `<strong>${title}</strong><br/><a class="text-decoration-none" target="_blank" rel="noopener" href="${url}">Αρχαιολογικό Κτηματολόγιο</a>`
-        layer.bindPopup(html, { maxWidth: 300 })
-      } else {
-        // Fallback text when no id is present
-        layer.bindPopup('Αρχαιολογικό Κτηματολόγιο', { maxWidth: 300 })
-      }
-    }
-  })
-
   // Finally, return the list of overlays which will be hid-able/show-able in the control
   return {
     'Vestiges antiques': vestiges.addTo(map), // Display on by default,
@@ -147,6 +102,83 @@ function createOverlays(map) {
     'Plan SIG agora': sigThasos,
     'Orthophoto agora EfA': orthophotoAgora,
     'Echantillons géologiques': echantillonsGeol,
-    // 'Ktimatologio': markerClusterGroupArcgis
+    // Hidden in production until we have a token for the ArcGIS service (see proxy.php)
+    ...(import.meta.env.DEV && { Ktimatologio: createKtimatologioLayer(map) })
+  }
+}
+
+// Greek archaeological cadastre (external ArcGIS portal), loaded when first displayed
+function createKtimatologioLayer(map) {
+  const notice = createMapNotice()
+
+  const layer = createLayer.createFeatureLayerArcgis({
+    layerUrl:
+      'https://ops.arxaiologikoktimatologio.gov.gr/arcgis/rest/services/Portal/SimpleGeometriesPortal/MapServer/0',
+    // Approximate envelope of Thasos island
+    bbox: [24.4, 40.5, 24.9, 40.9],
+    pointToLayer: (feature, latlng) =>
+      L.marker(latlng, {
+        icon: L.icon({ iconUrl: '/deam-logo-solo.svg', iconSize: [16, 16], iconAnchor: [8, 8] })
+      }),
+    onEachFeature: (feature, layer) =>
+      layer.bindPopup(createKtimatologioPopup(feature.properties || {}), { maxWidth: 300 }),
+    onLoading: () => notice.show(map, 'Chargement du Ktimatologio...', 'info'),
+    onLoaded: () => notice.remove(),
+    onError: (error, isPartiallyLoaded) => {
+      if (!map.hasLayer(layer)) {
+        return
+      }
+      notice.show(
+        map,
+        isPartiallyLoaded
+          ? "Une partie des données du Ktimatologio n'a pas pu être chargée."
+          : 'Le service Ktimatologio est momentanément indisponible. Décochez puis recochez la couche pour réessayer.',
+        'warning'
+      )
+    }
+  })
+  layer.on('remove', () => notice.remove())
+
+  return layer
+}
+
+function createKtimatologioPopup(properties) {
+  const id = properties.ID || properties.OBJECTID
+  const popup = L.DomUtil.create('div')
+  if (!id) {
+    popup.textContent = 'Αρχαιολογικό Κτηματολόγιο'
+    return popup
+  }
+
+  // textContent, because these values come from an external service
+  L.DomUtil.create('strong', '', popup).textContent = properties.FIRST_NAME || id
+  L.DomUtil.create('br', '', popup)
+  const link = L.DomUtil.create('a', 'text-decoration-none', popup)
+  link.href = `https://www.arxaiologikoktimatologio.gov.gr/el/monuments_info?id=${encodeURIComponent(
+    id
+  )}&type=Monument`
+  link.target = '_blank'
+  link.rel = 'noopener'
+  link.textContent = 'Αρχαιολογικό Κτηματολόγιο'
+  return popup
+}
+
+// Small message displayed in the corner of the map, under the layers control
+function createMapNotice() {
+  const control = L.control({ position: 'topright' })
+  const container = L.DomUtil.create('div')
+  container.setAttribute('role', 'status')
+  container.style.maxWidth = '250px'
+  control.onAdd = () => container
+
+  return {
+    show(map, message, type) {
+      container.className = `alert alert-${type} p-2 small`
+      container.textContent = message
+      control.addTo(map)
+    },
+    remove() {
+      control.remove()
+    }
   }
 }
