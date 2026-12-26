@@ -1,5 +1,7 @@
 <?php
 
 return array(
-    'grist_api_key' => 'VOTRE_CLE_API_GRIST'
+    'grist_api_key' => 'VOTRE_CLE_API_GRIST',
+    // Jeton du service ArcGIS Ktimatologio (utilisé par arcgisproxyportal/proxy.php)
+    'arcgis_token' => ''
 );
