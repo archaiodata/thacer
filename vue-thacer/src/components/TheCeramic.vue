@@ -176,7 +176,8 @@ export default {
       // ceramGeojson['features'].filter((feature) => feature.properties.ID === id)[0].properties
 
       for (let i = 0; i < features.length; i++) {
-        if (features[i].properties.ID === id) {
+        // The API returns numeric IDs as numbers, while the ID of the route is a string
+        if (String(features[i].properties.ID) === id) {
           return features[i].properties
         }
       }
