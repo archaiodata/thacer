@@ -12,7 +12,6 @@
       type="text"
       name="sector"
       placeholder="Recherche secteurs ou oikopeda"
-      style="margin-top:6px"
     />
 
     <div id="loading-localised" class="d-none loading-text m-2 mt-3">
@@ -39,6 +38,10 @@ export default {
 <style scoped>
 .filter-ctrl {
   width: 220px;
+}
+
+#filter-sector {
+  margin-top: 6px;
 }
 
 .loading-text {
