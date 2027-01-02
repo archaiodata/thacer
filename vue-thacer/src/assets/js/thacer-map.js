@@ -4,7 +4,7 @@ export function thacerMap() {
   /* global L */
   const tileLayers = createTileLayers()
 
-  const defaultTileLayer = tileLayers['Carte avec dénivellés']
+  const defaultTileLayer = tileLayers['topographie']
   const mapConfig = createMapConfig(defaultTileLayer)
   let map = L.map('map', mapConfig)
 
@@ -35,12 +35,16 @@ function createMapConfig(defaultTileLayer) {
 }
 
 function createTileLayers() {
-  let googleSat = L.tileLayer('http://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
-    maxZoom: 20,
-    attribution:
-      'Imagery &copy; <a href="https://www.google.com/help/legalnotices_maps.html">Google Maps</a>',
-    subdomains: ['mt0', 'mt1', 'mt2', 'mt3']
-  })
+  let satellite = L.tileLayer(
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    {
+      // No imagery of Thasos above 18: the tiles are enlarged instead
+      maxNativeZoom: 18,
+      maxZoom: 20,
+      attribution:
+        'Tiles &copy; Esri &mdash; Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community'
+    }
+  )
 
   let topo = L.tileLayer(
     'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
@@ -50,16 +54,9 @@ function createTileLayers() {
     }
   )
 
-  let light = L.tileLayer('https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', {
-    maxZoom: 20,
-    attribution:
-      'Tiles &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-  })
-
   return {
-    'Carte avec dénivellés': topo,
-    'Fond satellite': googleSat,
-    'Carte claire': light
+    'topographie': topo,
+    'satellite': satellite
   }
 }
 

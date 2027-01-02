@@ -50,7 +50,7 @@ function getGristRecords($docId, $tableId)
 
 function isValidImageSearch($value)
 {
-    return is_string($value) && strlen($value) <= 100;
+    return is_string($value) && strlen($value) <= 100 && preg_match('//u', $value);
 }
 
 // Le texte recherché est toujours pris littéralement (certains ID contiennent [2], + ou ?)
@@ -365,7 +365,11 @@ if (isset($_GET['GTh'])) {
     }
 
     $extensions = '(jpg|jpeg|JPG|gif|png)$/';
-    $invPattern = '/' . preg_quote($INV, '/') . '[Π_ -.].*' . $extensions;
+    // Le nom du fichier commence par l'ID, éventuellement précédé de lettres seulement :
+    // Pi758_2.JPG pour 758, mais ni AOA73_541.jpg pour 1, ni OHM-1.jpg pour 1.
+    // Π est souvent écrit Pi dans les noms de fichiers.
+    $invRegex = str_replace('Π', '(Π|Pi)', preg_quote($INV, '/'));
+    $invPattern = '/^(\\p{L})*' . $invRegex . '[Π_ -.].*' . $extensions . 'u';
     $anaPattern = '/' . preg_quote($ANA, '/') . '.*\\.' . $extensions;
     $result = array(
         'PHOTO' => findImages('PHOTO', $invPattern),
