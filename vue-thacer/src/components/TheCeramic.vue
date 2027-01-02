@@ -98,7 +98,8 @@ export default {
         const ANA = this.ceramData.Num_Analyse ? this.ceramData.Num_Analyse : ''
 
         // Fetch des images
-        fetch(`${import.meta.env.VITE_API_URL}index.php?INV=${INV}&ANA=${ANA}`)
+        const params = new URLSearchParams({ INV, ANA })
+        fetch(`${import.meta.env.VITE_API_URL}index.php?${params}`)
           .then((response) => response.json())
           .then((imageUrlArrayList) => {
             if (isObject(imageUrlArrayList)) {
@@ -138,7 +139,8 @@ export default {
             const ANA = this.ceramData.Num_Analyse ? this.ceramData.Num_Analyse : ''
 
             // Fetch des images
-            fetch(`${import.meta.env.VITE_API_URL}index.php?INV=${INV}&ANA=${ANA}`)
+            const params = new URLSearchParams({ INV, ANA })
+            fetch(`${import.meta.env.VITE_API_URL}index.php?${params}`)
               .then((response) => response.json())
               .then((imageUrlArrayList) => {
                 if (isObject(imageUrlArrayList)) {

@@ -48,6 +48,26 @@ function getGristRecords($docId, $tableId)
     return $payload['records'];
 }
 
+function isValidImageSearch($value)
+{
+    return is_string($value) && strlen($value) <= 100;
+}
+
+// Le texte recherché est toujours pris littéralement (certains ID contiennent [2], + ou ?)
+// et ne sert jamais à construire un chemin.
+function findImages($folder, $pattern)
+{
+    $path = 'IMAGES/' . $folder;
+    $files = is_dir($path) ? scandir($path) : array();
+    $images = array();
+    foreach ($files as $file) {
+        if ($file[0] !== '.' && preg_match($pattern, $file)) {
+            $images[] = 'https://thacer.archaiodata.com/API/' . $path . '/' . $file;
+        }
+    }
+    return $images;
+}
+
 if (isset($_GET['GTh'])) {
     // Get the contents of the JSON file 
     $strJsonFileContents = file_get_contents("./geojson/secteurs.geojson");
@@ -335,29 +355,23 @@ if (isset($_GET['GTh'])) {
 //    ]
 //}
 
-    $result = ['PHOTO' => [], 'THA_MACRO_PHOTO' => [], 'Profils' => [],];
     $INV = $_GET['INV'];
-    $ANA = $_GET['ANA'];
-
-    $dir = 'IMAGES/PHOTO/*' . $INV . '[Π_ -.]*{jpg,jpeg,JPG,gif,png}';
-    $files = glob($dir, GLOB_BRACE);
-    foreach ($files as $image) {
-        $result['PHOTO'][] = 'https://thacer.archaiodata.com/API/' . $image;
+    $ANA = isset($_GET['ANA']) ? $_GET['ANA'] : '';
+    if (!isValidImageSearch($INV) || $INV === '' || !isValidImageSearch($ANA)) {
+        http_response_code(400);
+        header('Content-type: application/json; charset=utf-8');
+        print json_encode(array('error' => 'Paramètre INV ou ANA invalide'), JSON_UNESCAPED_UNICODE);
+        exit;
     }
 
-    if ($ANA != '') {
-        $dir = 'IMAGES/THA_MACRO_PHOTO/*' . $ANA . '*.{jpg,jpeg,JPG,gif,png}';
-        $files = glob($dir, GLOB_BRACE);
-        foreach ($files as $image) {
-            $result['THA_MACRO_PHOTO'][] = 'https://thacer.archaiodata.com/API/' . $image;
-        }
-    }
-
-    $dir = 'IMAGES/Profils/*' . $INV . '[Π_ -.]*{jpg,jpeg,JPG,gif,png}';
-    $files = glob($dir, GLOB_BRACE);
-    foreach ($files as $image) {
-        $result['Profils'][] = 'https://thacer.archaiodata.com/API/' . $image;
-    }
+    $extensions = '(jpg|jpeg|JPG|gif|png)$/';
+    $invPattern = '/' . preg_quote($INV, '/') . '[Π_ -.].*' . $extensions;
+    $anaPattern = '/' . preg_quote($ANA, '/') . '.*\\.' . $extensions;
+    $result = array(
+        'PHOTO' => findImages('PHOTO', $invPattern),
+        'THA_MACRO_PHOTO' => $ANA === '' ? array() : findImages('THA_MACRO_PHOTO', $anaPattern),
+        'Profils' => findImages('Profils', $invPattern)
+    );
     $geojson = $result;
 } else {
     $error = '';
