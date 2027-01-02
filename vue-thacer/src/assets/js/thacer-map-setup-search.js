@@ -1,4 +1,4 @@
-import { isObject, notifyProgrammaticError } from '@/assets/js/utils.js'
+import { escapeHtml, getCeramUrl, isObject, notifyProgrammaticError } from '@/assets/js/utils.js'
 import { setCeramLayer } from '@/assets/js/thacer-map-create-layer'
 import { mapToRealKeyName } from '@/assets/js/key-mapping'
 
@@ -167,12 +167,21 @@ export function designMarkersCeram(layer) {
 
     marker.setIcon(
       L.divIcon({
-        html: identifier,
+        html: escapeHtml(identifier),
         className: 'ceram-marker',
         iconSize: 'auto'
       })
     )
   })
+}
+
+// Add an item to the "Non localisés" list
+function addUnlocalisedTag(properties) {
+  const link = document.createElement('a')
+  link.className = 'unlocalised-tag px-1 m-0 border border-white'
+  link.href = getCeramUrl(properties.ID)
+  link.textContent = properties.Pi ? 'Π' + properties.Pi : properties.ID
+  document.getElementById('nonloc').append(link)
 }
 
 // ---- Helpers for sector-name search and original text search ----
@@ -193,14 +202,7 @@ function performCeramTextSearch(inputSearchString, markerClusterGroupCeram, map)
       obj.geometry.coordinates[0] === 0 &&
       doesCeramObjectPassesInputSearchString(obj.properties, inputSearchString)
     ) {
-      let label = obj.properties.Pi ? 'Π' + obj.properties.Pi : obj.properties.ID
-
-      document.getElementById('nonloc').innerHTML +=
-        '<a class="unlocalised-tag px-1 m-0 border border-white" href="#/ceram?ID=' +
-        obj.properties.ID +
-        '">' +
-        label +
-        '</a>'
+      addUnlocalisedTag(obj.properties)
     }
   })
 
@@ -275,11 +277,7 @@ async function handleSectorNameSearch(inputSearchString, markerClusterGroupCeram
   document.getElementById('loading-unlocalised').classList.remove('d-none')
   filteredData.features.forEach((f) => {
     if (f.geometry && f.geometry.coordinates && f.geometry.coordinates[0] === 0) {
-      const label = f.properties.Pi ? 'Π' + f.properties.Pi : f.properties.ID
-      document.getElementById('nonloc').innerHTML +=
-        '<a class="unlocalised-tag px-1 m-0 border border-white" href="#/ceram?ID=' + f.properties.ID + '">' +
-        label +
-        '</a>'
+      addUnlocalisedTag(f.properties)
     }
   })
   document.getElementById('loading-unlocalised').classList.add('d-none')
@@ -314,7 +312,7 @@ async function handleSectorNameSearch(inputSearchString, markerClusterGroupCeram
         const title = feature.properties?.Titre || 'Secteur'
         const sid = feature.properties?.Référenc || ''
         const ref = feature.properties?.Référenc || ''
-        const popupHtml = `<strong>${title}</strong>${sid ? '<br/>' + ref : ''}`
+        const popupHtml = `<strong>${escapeHtml(title)}</strong>${sid ? '<br/>' + escapeHtml(ref) : ''}`
         layer.bindPopup(popupHtml)
       }
     })

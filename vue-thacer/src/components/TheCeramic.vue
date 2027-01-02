@@ -98,7 +98,8 @@ export default {
         const ANA = this.ceramData.Num_Analyse ? this.ceramData.Num_Analyse : ''
 
         // Fetch des images
-        fetch(`${import.meta.env.VITE_API_URL}index.php?INV=${INV}&ANA=${ANA}`)
+        const params = new URLSearchParams({ INV, ANA })
+        fetch(`${import.meta.env.VITE_API_URL}index.php?${params}`)
           .then((response) => response.json())
           .then((imageUrlArrayList) => {
             if (isObject(imageUrlArrayList)) {
@@ -138,7 +139,8 @@ export default {
             const ANA = this.ceramData.Num_Analyse ? this.ceramData.Num_Analyse : ''
 
             // Fetch des images
-            fetch(`${import.meta.env.VITE_API_URL}index.php?INV=${INV}&ANA=${ANA}`)
+            const params = new URLSearchParams({ INV, ANA })
+            fetch(`${import.meta.env.VITE_API_URL}index.php?${params}`)
               .then((response) => response.json())
               .then((imageUrlArrayList) => {
                 if (isObject(imageUrlArrayList)) {
@@ -176,7 +178,8 @@ export default {
       // ceramGeojson['features'].filter((feature) => feature.properties.ID === id)[0].properties
 
       for (let i = 0; i < features.length; i++) {
-        if (features[i].properties.ID === id) {
+        // The API returns numeric IDs as numbers, while the ID of the route is a string
+        if (String(features[i].properties.ID) === id) {
           return features[i].properties
         }
       }

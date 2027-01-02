@@ -48,6 +48,33 @@ function getGristRecords($docId, $tableId)
     return $payload['records'];
 }
 
+function getHeuristValue($record, $fieldId)
+{
+    return isset($record['details'][$fieldId]) && is_array($record['details'][$fieldId])
+        ? current($record['details'][$fieldId])
+        : null;
+}
+
+function isValidImageSearch($value)
+{
+    return is_string($value) && strlen($value) <= 100 && preg_match('//u', $value);
+}
+
+// Le texte recherché est toujours pris littéralement (certains ID contiennent [2], + ou ?)
+// et ne sert jamais à construire un chemin.
+function findImages($folder, $pattern)
+{
+    $path = 'IMAGES/' . $folder;
+    $files = is_dir($path) ? scandir($path) : array();
+    $images = array();
+    foreach ($files as $file) {
+        if ($file[0] !== '.' && preg_match($pattern, $file)) {
+            $images[] = 'https://thacer.archaiodata.com/API/' . $path . '/' . $file;
+        }
+    }
+    return $images;
+}
+
 if (isset($_GET['GTh'])) {
     // Get the contents of the JSON file 
     $strJsonFileContents = file_get_contents("./geojson/secteurs.geojson");
@@ -249,15 +276,22 @@ if (isset($_GET['GTh'])) {
 
     if ($dataArray && isset($dataArray['records'])) {
         // Boucler sur chaque enregistrement de l'API Heurist
+        $skippedCount = 0;
         foreach ($dataArray['records'] as $record) {
+            // Heurist peut renvoyer des fiches sans contenu : sans collection ou sans numéro, pas d'ID
+            if (!getHeuristValue($record, '1128') || !getHeuristValue($record, '1123')) {
+                $skippedCount++;
+                continue;
+            }
+
             // Vérifier la présence des informations nécessaires et construire les propriétés
             $properties = array(
-                'Corpus' => current($record['details']['1128']), // source, collection
-                'ID' => current($record['details']['1128']) . current($record['details']['1123']),
-                'Description' => current($record['details']['1118']),
-                'Références' => current($record['details']['1119']),
-                'Attribution' => current($record['details']['1124']),
-                'Forme' => current($record['details']['1117']),
+                'Corpus' => getHeuristValue($record, '1128'), // source, collection
+                'ID' => getHeuristValue($record, '1128') . getHeuristValue($record, '1123'),
+                'Description' => getHeuristValue($record, '1118'),
+                'Références' => getHeuristValue($record, '1119'),
+                'Attribution' => getHeuristValue($record, '1124'),
+                'Forme' => getHeuristValue($record, '1117'),
             );
 
             if (isset($record['details']['1107'])) {
@@ -317,6 +351,9 @@ if (isset($_GET['GTh'])) {
             // Ajouter la fonctionnalité au tableau GeoJSON
             array_push($geojson['features'], $feature);
         }
+        if ($skippedCount > 0) {
+            error_log($skippedCount . ' fiches Heurist ignorées : sans collection ou sans numéro');
+        }
     }
 
 
@@ -335,29 +372,27 @@ if (isset($_GET['GTh'])) {
 //    ]
 //}
 
-    $result = ['PHOTO' => [], 'THA_MACRO_PHOTO' => [], 'Profils' => [],];
     $INV = $_GET['INV'];
-    $ANA = $_GET['ANA'];
-
-    $dir = 'IMAGES/PHOTO/*' . $INV . '[Π_ -.]*{jpg,jpeg,JPG,gif,png}';
-    $files = glob($dir, GLOB_BRACE);
-    foreach ($files as $image) {
-        $result['PHOTO'][] = 'https://thacer.archaiodata.com/API/' . $image;
+    $ANA = isset($_GET['ANA']) ? $_GET['ANA'] : '';
+    if (!isValidImageSearch($INV) || $INV === '' || !isValidImageSearch($ANA)) {
+        http_response_code(400);
+        header('Content-type: application/json; charset=utf-8');
+        print json_encode(array('error' => 'Paramètre INV ou ANA invalide'), JSON_UNESCAPED_UNICODE);
+        exit;
     }
 
-    if ($ANA != '') {
-        $dir = 'IMAGES/THA_MACRO_PHOTO/*' . $ANA . '*.{jpg,jpeg,JPG,gif,png}';
-        $files = glob($dir, GLOB_BRACE);
-        foreach ($files as $image) {
-            $result['THA_MACRO_PHOTO'][] = 'https://thacer.archaiodata.com/API/' . $image;
-        }
-    }
-
-    $dir = 'IMAGES/Profils/*' . $INV . '[Π_ -.]*{jpg,jpeg,JPG,gif,png}';
-    $files = glob($dir, GLOB_BRACE);
-    foreach ($files as $image) {
-        $result['Profils'][] = 'https://thacer.archaiodata.com/API/' . $image;
-    }
+    $extensions = '(jpg|jpeg|JPG|gif|png)$/';
+    // Le nom du fichier commence par l'ID, éventuellement précédé de lettres seulement :
+    // Pi758_2.JPG pour 758, mais ni AOA73_541.jpg pour 1, ni OHM-1.jpg pour 1.
+    // Π est souvent écrit Pi dans les noms de fichiers.
+    $invRegex = str_replace('Π', '(Π|Pi)', preg_quote($INV, '/'));
+    $invPattern = '/^(\\p{L})*' . $invRegex . '[Π_ -.].*' . $extensions . 'u';
+    $anaPattern = '/' . preg_quote($ANA, '/') . '.*\\.' . $extensions;
+    $result = array(
+        'PHOTO' => findImages('PHOTO', $invPattern),
+        'THA_MACRO_PHOTO' => $ANA === '' ? array() : findImages('THA_MACRO_PHOTO', $anaPattern),
+        'Profils' => findImages('Profils', $invPattern)
+    );
     $geojson = $result;
 } else {
     $error = '';

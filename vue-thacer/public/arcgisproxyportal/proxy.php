@@ -1,5 +1,6 @@
 <?php
-// Simple ArcGIS proxy for production environments with logging.
+// Simple ArcGIS proxy for production environments.
+// Failures are written to the PHP error log of the server.
 // Place this file under /arcgisproxyportal/proxy.php on your webroot.
 // Usage (client): /arcgisproxyportal/proxy.php?u=<URL-encoded https://.../MapServer/0/query?f=geojson&...>
 //
@@ -25,15 +26,15 @@ function getArcgisToken() {
     return getenv('ARCGIS_TOKEN') ?: null;
 }
 
-$logFile = __DIR__ . '/proxy.log';
 function logmsg($msg) {
-    global $logFile;
-    $line = sprintf("[%s] %s\n", date('c'), $msg);
-    @file_put_contents($logFile, $line, FILE_APPEND | LOCK_EX);
+    error_log('[arcgis-proxy] ' . $msg);
 }
 
 function bad($code = 400, $msg = '') {
     http_response_code($code);
+    // Plain text, because the message may contain a part of the request
+    header('Content-Type: text/plain; charset=utf-8');
+    header('X-Content-Type-Options: nosniff');
     if ($msg) echo $msg;
     logmsg("Response $code: $msg");
     exit;
@@ -57,7 +58,6 @@ try {
 
     // No urldecode() here: $_GET is already decoded, and the target's own
     // parameters must stay encoded.
-    logmsg('Requested target: ' . $target);
 
     $parsed = parse_url($target);
     if (!$parsed || empty($parsed['host']) || !in_array($parsed['host'], $allowedHosts, true)) {
@@ -71,7 +71,7 @@ try {
         bad(403, 'Target not allowed');
     }
 
-    // Added after logging the target, so that the token is never logged
+    // Never log $target from here, because it contains the token
     $token = getArcgisToken();
     if ($token) {
         $target .= (isset($parsed['query']) ? '&' : '?') . 'token=' . rawurlencode($token);
@@ -102,7 +102,9 @@ try {
     $respHeadersRaw = substr($response, 0, $headerSize);
     $respBody = substr($response, $headerSize);
 
-    logmsg("Upstream returned status $status, body length=" . strlen($respBody));
+    if ($status >= 400) {
+        logmsg("Upstream returned status $status");
+    }
 
     // Relay status code and a minimal set of headers
     http_response_code($status);
