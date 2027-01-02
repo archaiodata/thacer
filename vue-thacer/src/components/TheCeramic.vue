@@ -55,11 +55,14 @@
 </template>
 
 <script>
+import { defineAsyncComponent } from 'vue'
 import TheCeramicText from '@/components/TheCeramicText.vue'
-import TheCeramicChart from '@/components/TheCeramicChart.vue'
 import TheCeramicImages from '@/components/TheCeramicImages.vue'
 import { isObject, notifyProgrammaticError } from '@/assets/js/utils.js'
 import TheCeramicArchimage from '@/components/TheCeramicArchimage.vue'
+
+// Loaded only for the items which have analyses, because Chart.js and the XRF data are heavy
+const TheCeramicChart = defineAsyncComponent(() => import('@/components/TheCeramicChart.vue'))
 
 export default {
   name: 'TheCeramic',
