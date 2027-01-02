@@ -1,4 +1,5 @@
 import * as search from '@/assets/js/thacer-map-setup-search'
+import { escapeHtml, getCeramUrl } from '@/assets/js/utils.js'
 import L from 'leaflet'
 
 export function setCeramLayer(ceramLayer) {
@@ -7,14 +8,14 @@ export function setCeramLayer(ceramLayer) {
   let popup = ''
   if (ceramLayer.feature.properties.Archimage) {
     popup =
-      "<img src='https://archimage.efa.gr/action.php?kroute=image_preview_public&id=" +
-      ceramLayer.feature.properties.Archimage +
-      "&type=2&ext=.jpg' /><br>"
+      '<img src="https://archimage.efa.gr/action.php?kroute=image_preview_public&id=' +
+      encodeURIComponent(ceramLayer.feature.properties.Archimage) +
+      '&type=2&ext=.jpg" /><br>'
   }
   popup +=
-    '<a class="text-decoration-none text-secondary" target="_blank" href=#/ceram?ID=' +
-    ceramLayer.feature.properties.ID +
-    '>'
+    '<a class="text-decoration-none text-secondary" target="_blank" href="' +
+    getCeramUrl(ceramLayer.feature.properties.ID) +
+    '">'
   const fields = [
     'Forme',
     'Pi',
@@ -32,15 +33,15 @@ export function setCeramLayer(ceramLayer) {
 
   fields.forEach((field) => {
     if (ceramLayer.feature.properties[field]) {
-      popup += `${field === 'Pi' ? 'Inventaire musée ' : field} : ${
+      popup += `${field === 'Pi' ? 'Inventaire musée ' : field} : ${escapeHtml(
         ceramLayer.feature.properties[field]
-      }<br>`
+      )}<br>`
     }
   })
 
   ceramLayer.bindPopup(popup + '</a>', {
     maxWidth: 350,
-    minWidth: 350, 
+    minWidth: 350,
     maxHeight: 550,
     autoPan: true,
     closeButton: false,
@@ -66,15 +67,18 @@ export function createFeatureLayerSecteurs(ceram, markerClusterGroupCeram, map) 
         if (e.feature.properties.Référenc) {
           stringRef = e.feature.properties.Référenc
         }
-        e.bindPopup(e.feature.properties.Titre + stringGTh + '<br>' + stringRef, {
-          maxWidth: 300,
-          minWidth: 10,
-          maxHeight: 250,
-          autoPan: true,
-          closeButton: false,
-          autoPanPadding: [0, 0],
-          offset: [0, -22]
-        })
+        e.bindPopup(
+          escapeHtml(e.feature.properties.Titre + stringGTh) + '<br>' + escapeHtml(stringRef),
+          {
+            maxWidth: 300,
+            minWidth: 10,
+            maxHeight: 250,
+            autoPan: true,
+            closeButton: false,
+            autoPanPadding: [0, 0],
+            offset: [0, -22]
+          }
+        )
         // search ceram on click
         e.on('click', function () {
           search.searchCeramByClick(ceram, markerClusterGroupCeram, map, e)
@@ -243,7 +247,7 @@ export function createFeatureLayerEchantillonsGeol() {
         pointToLayer: function (feature, latlng) {
           return L.marker(latlng, {
             icon: L.divIcon({
-              html: feature.properties.RecNum,
+              html: escapeHtml(feature.properties.RecNum),
               className: 'marker echantillons-geol-marker',
               iconSize: [40, 40]
             })
@@ -265,14 +269,14 @@ export function createFeatureLayerADelt(map) {
         pointToLayer: function (feature, latlng) {
           return L.marker(latlng, {
             icon: L.divIcon({
-              html: feature.properties.Nom_GR,
+              html: escapeHtml(feature.properties.Nom_GR),
               className: 'ADelt-dot',
               iconSize: 0
             })
           })
         },
         onEachFeature: function (feature, layer) {
-          layer.bindPopup('ADelt 51 : "' + feature.properties.Texte + '"<br>', {
+          layer.bindPopup('ADelt 51 : "' + escapeHtml(feature.properties.Texte) + '"<br>', {
             maxWidth: 350,
             maxHeight: 550,
             autoPan: true,
@@ -327,7 +331,7 @@ export function createFeatureLayerSites() {
           })
         },
         onEachFeature: function (feature, layer) {
-          layer.bindPopup(feature.properties.Nom + ': ' + feature.properties.desc, {
+          layer.bindPopup(escapeHtml(feature.properties.Nom + ': ' + feature.properties.desc), {
             maxWidth: 350,
             maxHeight: 550,
             autoPan: true,
