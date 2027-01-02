@@ -86,7 +86,11 @@ g path {
   margin-top: 5px;
   text-align: center;
   border-radius: 15px;
-  font: 12px 'Helvetica Neue', Arial, Helvetica, sans-serif;
+  font:
+    12px 'Helvetica Neue',
+    Arial,
+    Helvetica,
+    sans-serif;
 }
 
 .efa-cluster {
