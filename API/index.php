@@ -48,6 +48,13 @@ function getGristRecords($docId, $tableId)
     return $payload['records'];
 }
 
+function getHeuristValue($record, $fieldId)
+{
+    return isset($record['details'][$fieldId]) && is_array($record['details'][$fieldId])
+        ? current($record['details'][$fieldId])
+        : null;
+}
+
 function isValidImageSearch($value)
 {
     return is_string($value) && strlen($value) <= 100 && preg_match('//u', $value);
@@ -269,15 +276,22 @@ if (isset($_GET['GTh'])) {
 
     if ($dataArray && isset($dataArray['records'])) {
         // Boucler sur chaque enregistrement de l'API Heurist
+        $skippedCount = 0;
         foreach ($dataArray['records'] as $record) {
+            // Heurist peut renvoyer des fiches sans contenu : sans collection ou sans numéro, pas d'ID
+            if (!getHeuristValue($record, '1128') || !getHeuristValue($record, '1123')) {
+                $skippedCount++;
+                continue;
+            }
+
             // Vérifier la présence des informations nécessaires et construire les propriétés
             $properties = array(
-                'Corpus' => current($record['details']['1128']), // source, collection
-                'ID' => current($record['details']['1128']) . current($record['details']['1123']),
-                'Description' => current($record['details']['1118']),
-                'Références' => current($record['details']['1119']),
-                'Attribution' => current($record['details']['1124']),
-                'Forme' => current($record['details']['1117']),
+                'Corpus' => getHeuristValue($record, '1128'), // source, collection
+                'ID' => getHeuristValue($record, '1128') . getHeuristValue($record, '1123'),
+                'Description' => getHeuristValue($record, '1118'),
+                'Références' => getHeuristValue($record, '1119'),
+                'Attribution' => getHeuristValue($record, '1124'),
+                'Forme' => getHeuristValue($record, '1117'),
             );
 
             if (isset($record['details']['1107'])) {
@@ -336,6 +350,9 @@ if (isset($_GET['GTh'])) {
 
             // Ajouter la fonctionnalité au tableau GeoJSON
             array_push($geojson['features'], $feature);
+        }
+        if ($skippedCount > 0) {
+            error_log($skippedCount . ' fiches Heurist ignorées : sans collection ou sans numéro');
         }
     }
 
