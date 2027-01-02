@@ -12,7 +12,6 @@
       type="text"
       name="sector"
       placeholder="Recherche secteurs ou oikopeda"
-      style="margin-top:6px"
     />
 
     <div id="loading-localised" class="d-none loading-text m-2 mt-3">
@@ -41,12 +40,20 @@ export default {
   width: 220px;
 }
 
+#filter-sector {
+  margin-top: 6px;
+}
+
 .loading-text {
   font-size: 10px;
 }
 
 .filter-ctrl input[type='text'] {
-  font: 12px/20px 'Helvetica Neue', Arial, Helvetica, sans-serif;
+  font:
+    12px/20px 'Helvetica Neue',
+    Arial,
+    Helvetica,
+    sans-serif;
   width: 100%;
   border: 0;
   background-color: #fff;

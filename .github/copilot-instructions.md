@@ -26,7 +26,7 @@
 - **Integration points & external deps:**
   - Leaflet + `leaflet.markercluster` for maps. Look in `src/assets/js/` and `TheMap.vue` for layer setup.
   - Sentry integration in `main.js` — be aware of environment gating (only active in production by default).
-  - Axios is used for API calls (see components that call `API/?...`). Image URLs returned by the API point to `API/IMAGES/...`.
+  - The native `fetch` is used for API calls (see components that call `API/?...`). Image URLs returned by the API point to `API/IMAGES/...`.
 
 - **When making changes:**
   - Keep edits minimal and local to the area you’re modifying. Update only related files.

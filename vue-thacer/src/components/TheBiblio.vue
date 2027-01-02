@@ -35,8 +35,7 @@
           <div v-for="entry in biblioZotero" :key="entry.key">
             <div>
               <strong>{{ entry.data.shortTitle }}</strong> {{ entry.data.creators?.[0].firstName }}
-              {{ entry.data.creators?.[0].lastName }} <i>{{ entry.data.title }}</i
-              >,
+              {{ entry.data.creators?.[0].lastName }} <i>{{ entry.data.title }}</i>,
               {{ entry.data.date }}
               <p>{{ entry.data.abstractNote }}</p>
             </div>

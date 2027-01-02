@@ -55,8 +55,8 @@ function createTileLayers() {
   )
 
   return {
-    'topographie': topo,
-    'satellite': satellite
+    topographie: topo,
+    satellite: satellite
   }
 }
 

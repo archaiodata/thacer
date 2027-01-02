@@ -96,7 +96,11 @@
 </template>
 
 <script>
+import { markRaw } from 'vue'
+import { Chart, Legend, LinearScale, PointElement, ScatterController, Tooltip } from 'chart.js'
 import { xrfResultsThasos } from '@/assets/js/xrf-results-thasos'
+
+Chart.register(Legend, LinearScale, PointElement, ScatterController, Tooltip)
 
 export default {
   name: 'TheCeramicChart',
@@ -118,6 +122,9 @@ export default {
   mounted() {
     this.ANA = this.ceramData.Num_Analyse
     this.buildChart()
+  },
+  beforeUnmount() {
+    this.scatterChart?.destroy()
   },
   methods: {
     updateData() {
@@ -180,8 +187,8 @@ export default {
       }
 
       this.scatterChart.data = scatterChartDs
-      this.scatterChart.options.scales.xAxes[0].scaleLabel.labelString = chart2
-      this.scatterChart.options.scales.yAxes[0].scaleLabel.labelString = chart
+      this.scatterChart.options.scales.x.title.text = chart2
+      this.scatterChart.options.scales.y.title.text = chart
       this.scatterChart.update()
     },
     buildChart() {
@@ -245,46 +252,28 @@ export default {
       }
 
       let ctx = document.getElementById('myChart').getContext('2d')
-      // eslint-disable-next-line no-undef
-      this.scatterChart = new Chart(ctx, {
+      // markRaw, because Chart.js does not work with Vue's reactive proxies
+      const chart = new Chart(ctx, {
         type: 'scatter',
         data: scatterChartData,
         options: {
           maintainAspectRatio: false,
           responsive: true,
-          hoverMode: 'nearest',
-          intersect: true,
-          title: {
-            display: false,
-            text: 'Thasos XRF analysis scatter Chart'
-          },
           scales: {
-            xAxes: [
-              {
-                scaleLabel: {
-                  display: true,
-                  labelString: 'Cr (PPM)'
-                },
-                position: 'bottom',
-                gridLines: {
-                  zeroLineColor: 'rgba(0,0,0,1)'
-                }
-              }
-            ],
-            yAxes: [
-              {
-                type: 'linear', // only linear but allow scale type registration. This allows extensions to exist solely for log scale for instance
-                display: true,
-                position: 'left',
-                scaleLabel: {
-                  display: true,
-                  labelString: 'Ni (PPM)'
-                }
-              }
-            ]
+            x: {
+              type: 'linear',
+              position: 'bottom',
+              title: { display: true, text: 'Cr (PPM)' }
+            },
+            y: {
+              type: 'linear',
+              position: 'left',
+              title: { display: true, text: 'Ni (PPM)' }
+            }
           }
         }
       })
+      this.scatterChart = markRaw(chart)
     }
   }
 }

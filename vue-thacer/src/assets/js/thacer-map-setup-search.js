@@ -1,6 +1,7 @@
 import { escapeHtml, getCeramUrl, isObject, notifyProgrammaticError } from '@/assets/js/utils.js'
 import { setCeramLayer } from '@/assets/js/thacer-map-create-layer'
 import { mapToRealKeyName } from '@/assets/js/key-mapping'
+import L from 'leaflet'
 
 export function setupSearchCeramByText(markerClusterGroupCeram, map) {
   const filterInput = document.getElementById('filter-input')
@@ -18,7 +19,9 @@ export function setupSearchCeramByText(markerClusterGroupCeram, map) {
     const inputSearchString = e.target.value.trim().toLowerCase()
     // Try sector-name search first; if handled, do not run the generic text search
     handleSectorNameSearch(inputSearchString, markerClusterGroupCeram, map).then((handled) => {
-      if (handled) return
+      if (handled) {
+        return
+      }
       performCeramTextSearch(inputSearchString, markerClusterGroupCeram, map)
     })
   })
@@ -27,7 +30,9 @@ export function setupSearchCeramByText(markerClusterGroupCeram, map) {
   const sectorInput = document.getElementById('filter-sector')
   if (sectorInput) {
     sectorInput.addEventListener('keyup', (e) => {
-      if (e.keyCode !== 13) return
+      if (e.keyCode !== 13) {
+        return
+      }
       const q = e.target.value ? e.target.value.trim().toLowerCase() : ''
       if (!q) {
         // clear results
@@ -235,10 +240,14 @@ let _sectorsCache = null
 // Layer used to highlight matched sectors (so we can remove it between searches)
 let _sectorHighlightLayer = null
 async function loadSectors() {
-  if (_sectorsCache) return _sectorsCache
+  if (_sectorsCache) {
+    return _sectorsCache
+  }
   try {
     const res = await fetch(import.meta.env.VITE_API_URL + 'geojson/secteurs.geojson')
-    if (!res.ok) return null
+    if (!res.ok) {
+      return null
+    }
     const data = await res.json()
     _sectorsCache = data
     return data
@@ -251,21 +260,33 @@ async function loadSectors() {
 // If input matches sector titles, show ceram entries in those sectors.
 // Returns true if handled (i.e. sector-match found and displayed), false otherwise.
 async function handleSectorNameSearch(inputSearchString, markerClusterGroupCeram, map) {
-  if (!inputSearchString || inputSearchString.length < 2) return false
+  if (!inputSearchString || inputSearchString.length < 2) {
+    return false
+  }
   const sectors = await loadSectors()
-  if (!sectors || !sectors.features) return false
+  if (!sectors || !sectors.features) {
+    return false
+  }
 
   const q = inputSearchString.toLowerCase()
-  const matched = sectors.features.filter((f) => (f.properties?.Titre || '').toLowerCase().includes(q))
-  if (!matched || matched.length === 0) return false
+  const matched = sectors.features.filter((f) =>
+    (f.properties?.Titre || '').toLowerCase().includes(q)
+  )
+  if (!matched || matched.length === 0) {
+    return false
+  }
 
   // get secteur_ID values
   const ids = matched.map((m) => m.properties?.secteur_ID).filter((v) => v !== undefined)
-  if (ids.length === 0) return false
+  if (ids.length === 0) {
+    return false
+  }
 
   // Now filter ceramData by secteur_ID in ids
   const data = JSON.parse(sessionStorage.getItem('ceramData'))
-  if (!data) return false
+  if (!data) {
+    return false
+  }
 
   const filteredData = {
     ...data,
@@ -299,7 +320,7 @@ async function handleSectorNameSearch(inputSearchString, markerClusterGroupCeram
   if (_sectorHighlightLayer) {
     try {
       map.removeLayer(_sectorHighlightLayer)
-    } catch (e) {
+    } catch {
       /* ignore */
     }
     _sectorHighlightLayer = null
@@ -307,7 +328,7 @@ async function handleSectorNameSearch(inputSearchString, markerClusterGroupCeram
 
   try {
     _sectorHighlightLayer = L.geoJSON(matched, {
-      style: options => ({ color: '#ff7800', weight: 2, fillOpacity: 0.05 }),
+      style: () => ({ color: '#ff7800', weight: 2, fillOpacity: 0.05 }),
       onEachFeature: function (feature, layer) {
         const title = feature.properties?.Titre || 'Secteur'
         const sid = feature.properties?.Référenc || ''
@@ -321,7 +342,7 @@ async function handleSectorNameSearch(inputSearchString, markerClusterGroupCeram
     _sectorHighlightLayer.eachLayer(function (lyr) {
       try {
         lyr.openPopup()
-      } catch (e) {
+      } catch {
         /* ignore */
       }
     })

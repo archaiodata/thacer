@@ -2,30 +2,32 @@
   "name": "vue-thacer",
   "version": "3.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs --fix --ignore-path .gitignore",
+    "lint": "eslint . --fix",
     "format": "prettier --write src/"
   },
   "dependencies": {
-    "@sentry/tracing": "^7.43.0",
-    "@sentry/vue": "^7.43.0",
-    "axios": "^1.4.0",
-    "bootstrap-icons": "^1.10.3",
-    "leaflet": "^1.9.3",
+    "@sentry/vue": "^11.30.0",
+    "bootstrap": "^5.3.9",
+    "chart.js": "^4.6.5",
+    "leaflet": "^1.9.4",
     "leaflet.markercluster": "^1.5.3",
-    "vue": "^3.2.47",
-    "vue-router": "^4.1.6"
+    "vue": "^3.5.49",
+    "vue-router": "^5.7.7"
   },
   "devDependencies": {
-    "@rushstack/eslint-patch": "^1.2.0",
-    "@vitejs/plugin-vue": "^4.0.0",
-    "@vue/eslint-config-prettier": "^7.1.0",
-    "eslint": "^8.34.0",
-    "eslint-plugin-vue": "^9.9.0",
-    "prettier": "^2.8.4",
-    "vite": "^4.1.4"
+    "@eslint/js": "^10.0.1",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "@vue/eslint-config-prettier": "^10.2.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-vue": "^10.14.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "vite": "^8.4.6",
+    "vue-eslint-parser": "^10.5.1"
   }
 }
