@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs --fix --ignore-path .gitignore",
+    "lint": "eslint . --fix",
     "format": "prettier --write src/"
   },
   "dependencies": {
@@ -20,12 +20,14 @@
     "vue-router": "^5.7.7"
   },
   "devDependencies": {
-    "@rushstack/eslint-patch": "^1.2.0",
+    "@eslint/js": "^10.0.1",
     "@vitejs/plugin-vue": "^6.1.2",
-    "@vue/eslint-config-prettier": "^7.1.0",
-    "eslint": "^8.34.0",
-    "eslint-plugin-vue": "^9.9.0",
-    "prettier": "^2.8.4",
-    "vite": "^8.4.6"
+    "@vue/eslint-config-prettier": "^10.2.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-vue": "^10.14.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "vite": "^8.4.6",
+    "vue-eslint-parser": "^10.5.1"
   }
 }
