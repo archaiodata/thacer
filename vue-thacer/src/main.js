@@ -2,7 +2,6 @@ import { createApp } from 'vue'
 import App from './App.vue'
 import router from './router'
 import * as Sentry from '@sentry/vue'
-import { BrowserTracing } from '@sentry/tracing'
 
 import './assets/main.css'
 
@@ -13,18 +12,15 @@ if (import.meta.env.PROD) {
     app,
     environment: import.meta.env.MODE,
     dsn: 'https://720d793acf694bf79f43181d0663f880@o4504837917048832.ingest.sentry.io/4504837920587776',
-    integrations: [
-      new BrowserTracing({
-        routingInstrumentation: Sentry.vueRouterInstrumentation(router),
-        tracePropagationTargets: ['thacer.archaiodata.com', /^\//]
-        // To use sentry in dev : disable the "if" above, and uncomment this below :
-        // tracePropagationTargets: ['localhost', '127.0.0.1', 'thacer.archaiodata.com', /^\//]
-      })
-    ],
-    // Set tracesSampleRate to 1.0 to capture 100%
-    // of transactions for performance monitoring.
-    // We recommend adjusting this value in production
-    tracesSampleRate: 1.0
+    integrations: [Sentry.browserTracingIntegration({ router })],
+    tracePropagationTargets: ['thacer.archaiodata.com', /^\//],
+    // To use sentry in dev : disable the "if" above, and replace tracePropagationTargets by this :
+    // tracePropagationTargets: ['localhost', '127.0.0.1', 'thacer.archaiodata.com', /^\//],
+
+    // Performance is measured for 10% of the visits. All the errors are reported.
+    tracesSampleRate: 0.1,
+    // By default, Sentry would also collect personal data, such as the IP address
+    dataCollection: { userInfo: false, cookies: false, httpBodies: [] }
   })
 }
 
